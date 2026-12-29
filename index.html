@@ -583,7 +583,7 @@
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,updateProfile,GoogleAuthProvider,signInWithRedirect,getRedirectResult}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import{getFirestore,collection,addDoc,getDocs,doc,getDoc,updateDoc,deleteDoc,query,orderBy,increment,serverTimestamp,setDoc}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-const app=initializeApp({apiKey:"AIzaSyAGw0s7vlDhNSsVrQ0sFZpWnD6Hppw5Akc",authDomain:"pena-bercerita.vercel.app",projectId:"pena-bercerita",storageBucket:"pena-bercerita.firebasestorage.app",messagingSenderId:"819874296035",appId:"1:819874296035:web:39346c8610c83a5de4d5d6"});
+const app=initializeApp({apiKey:"AIzaSyAGw0s7vlDhNSsVrQ0sFZpWnD6Hppw5Akc",authDomain:"pena-bercerita.firebaseapp.com",projectId:"pena-bercerita",storageBucket:"pena-bercerita.firebasestorage.app",messagingSenderId:"819874296035",appId:"1:819874296035:web:39346c8610c83a5de4d5d6"});
 const auth=getAuth(app),db=getFirestore(app);let me=null,stories=[],cur=null,chapters=[],ch=0;
 const $=id=>document.getElementById(id);const show=id=>{["home","auth","write","story","author"].forEach(x=>$(x).classList.toggle("hidden",x!==id))};
 if(localStorage.theme==="dark")document.body.classList.add("dark");

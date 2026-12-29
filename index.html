@@ -10,7 +10,7 @@ header button{width:auto}.card{display:flex;gap:14px;border:1px solid #8886;bord
 <button id="theme">Mode gelap/terang</button><button id="loginBtn">Masuk / Daftar</button><button id="writeBtn">Tulis cerita</button><button id="homeBtn">Beranda</button></header>
 <main>
 <section id="home"><input id="search" placeholder="Cari judul cerita"><div id="list">Memuat…</div></section>
-<section id="auth" class="hidden"><h2>Masuk / Daftar</h2><input id="name" placeholder="Nama"><input id="email" type="email" placeholder="Email"><input id="pass" type="password" placeholder="Kata sandi"><button id="doLogin">Masuk</button><button id="doRegister">Daftar</button><button id="doLogout">Keluar</button></section>
+<section id="auth" class="hidden"><h2>Masuk / Daftar</h2><input id="name" placeholder="Nama"><input id="email" type="email" placeholder="Email"><input id="pass" type="password" placeholder="Kata sandi"><button id="doLogin">Masuk</button><button id="doRegister">Daftar</button><button id="doGoogle">Masuk dengan Google</button><button id="doLogout">Keluar</button></section>
 <section id="write" class="hidden"><h2>Tulis cerita</h2><input id="title" placeholder="Judul"><textarea id="synopsis" placeholder="Sinopsis"></textarea><input id="cover" placeholder="URL sampul (boleh kosong)"><input id="chapterTitle" placeholder="Judul bab, misal Bab 1"><textarea id="content" rows="14" placeholder="Isi bab. Pisahkan paragraf dengan baris kosong."></textarea><button id="publish">Terbitkan</button></section>
 <section id="story" class="hidden"><div id="storyHead"></div><label>Ukuran huruf <input id="font" type="range" min="16" max="32" value="20"></label><div id="reader"></div>
 <button id="prev">Bab sebelumnya</button><button id="next">Bab berikutnya</button><select id="jump"></select>
@@ -20,7 +20,7 @@ header button{width:auto}.card{display:flex;gap:14px;border:1px solid #8886;bord
 </main>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,updateProfile}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,updateProfile,GoogleAuthProvider,signInWithPopup}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import{getFirestore,collection,addDoc,getDocs,doc,getDoc,updateDoc,deleteDoc,query,orderBy,increment,serverTimestamp,setDoc}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const app=initializeApp({apiKey:"AIzaSyAGw0s7vlDhNSsVrQ0sFZpWnD6Hppw5Akc",authDomain:"pena-bercerita.firebaseapp.com",projectId:"pena-bercerita",storageBucket:"pena-bercerita.firebasestorage.app",messagingSenderId:"819874296035",appId:"1:819874296035:web:39346c8610c83a5de4d5d6"});
 const auth=getAuth(app),db=getFirestore(app);let me=null,stories=[],cur=null,chapters=[],ch=0;
@@ -33,6 +33,7 @@ $("writeBtn").onclick=()=>me?show("write"):show("auth");
 $("doLogin").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value,$("pass").value);show("home")}catch(e){alert(e.message)}};
 $("doRegister").onclick=async()=>{try{let r=await createUserWithEmailAndPassword(auth,$("email").value,$("pass").value);await updateProfile(r.user,{displayName:$("name").value});show("home")}catch(e){alert(e.message)}};
 $("doLogout").onclick=()=>signOut(auth);
+$("doGoogle").onclick=async()=>{try{await signInWithPopup(auth,new GoogleAuthProvider());show("home")}catch(e){alert(e.message)}};
 $("publish").onclick=async()=>{if(!me)return show("auth");let ref=await addDoc(collection(db,"stories"),{title:$("title").value,synopsis:$("synopsis").value,cover:$("cover").value,authorId:me.uid,authorName:me.displayName||me.email,reads:0,likes:0,createdAt:serverTimestamp()});
 await addDoc(collection(db,"stories",ref.id,"chapters"),{title:$("chapterTitle").value||"Bab 1",content:$("content").value,order:1,createdAt:serverTimestamp()});alert("Cerita terbit");show("home");load()};
 function card(s){let d=document.createElement("div");d.className="card";d.innerHTML=`<img alt="" src="${s.cover||""}"><div><h3></h3><p></p><p class="meta"></p></div>`;

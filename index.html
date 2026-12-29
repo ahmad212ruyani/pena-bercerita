@@ -1,0 +1,62 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pena Bercerita</title><style>
+body{font-family:system-ui,sans-serif;margin:0;background:#fff;color:#111}body.dark{background:#111;color:#eee}
+header{display:flex;gap:12px;align-items:center;padding:16px;border-bottom:1px solid #8884;flex-wrap:wrap}
+main{max-width:820px;margin:auto;padding:16px}button,input,textarea,select{font:inherit;padding:10px;margin:4px 0;width:100%;box-sizing:border-box}
+header button{width:auto}.card{display:flex;gap:14px;border:1px solid #8886;border-radius:12px;padding:12px;margin:12px 0;cursor:pointer}
+.card img{width:90px;height:120px;object-fit:cover;border-radius:8px;background:#8883}.meta{opacity:.75;font-size:.9em}
+#reader{line-height:1.8;white-space:pre-wrap}.hidden{display:none}
+</style></head><body>
+<header><strong style="font-size:1.4em">Pena Bercerita</strong><span id="user"></span>
+<button id="theme">Mode gelap/terang</button><button id="loginBtn">Masuk / Daftar</button><button id="writeBtn">Tulis cerita</button><button id="homeBtn">Beranda</button></header>
+<main>
+<section id="home"><input id="search" placeholder="Cari judul cerita"><div id="list">Memuat…</div></section>
+<section id="auth" class="hidden"><h2>Masuk / Daftar</h2><input id="name" placeholder="Nama"><input id="email" type="email" placeholder="Email"><input id="pass" type="password" placeholder="Kata sandi"><button id="doLogin">Masuk</button><button id="doRegister">Daftar</button><button id="doLogout">Keluar</button></section>
+<section id="write" class="hidden"><h2>Tulis cerita</h2><input id="title" placeholder="Judul"><textarea id="synopsis" placeholder="Sinopsis"></textarea><input id="cover" placeholder="URL sampul (boleh kosong)"><input id="chapterTitle" placeholder="Judul bab, misal Bab 1"><textarea id="content" rows="14" placeholder="Isi bab. Pisahkan paragraf dengan baris kosong."></textarea><button id="publish">Terbitkan</button></section>
+<section id="story" class="hidden"><div id="storyHead"></div><label>Ukuran huruf <input id="font" type="range" min="16" max="32" value="20"></label><div id="reader"></div>
+<button id="prev">Bab sebelumnya</button><button id="next">Bab berikutnya</button><select id="jump"></select>
+<button id="like">Suka</button><button id="addChapter">Tambah bab</button><button id="del">Hapus cerita saya</button>
+<h3>Komentar</h3><div id="comments"></div><textarea id="commentText" placeholder="Tulis komentar"></textarea><button id="sendComment">Kirim komentar</button></section>
+<section id="author" class="hidden"><h2 id="authorName"></h2><div id="authorList"></div></section>
+</main>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,updateProfile}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import{getFirestore,collection,addDoc,getDocs,doc,getDoc,updateDoc,deleteDoc,query,orderBy,increment,serverTimestamp,setDoc}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyAGw0s7vlDhNSsVrQ0sFZpWnD6Hppw5Akc",authDomain:"pena-bercerita.firebaseapp.com",projectId:"pena-bercerita",storageBucket:"pena-bercerita.firebasestorage.app",messagingSenderId:"819874296035",appId:"1:819874296035:web:39346c8610c83a5de4d5d6"});
+const auth=getAuth(app),db=getFirestore(app);let me=null,stories=[],cur=null,chapters=[],ch=0;
+const $=id=>document.getElementById(id);const show=id=>{["home","auth","write","story","author"].forEach(x=>$(x).classList.toggle("hidden",x!==id))};
+if(localStorage.theme==="dark")document.body.classList.add("dark");
+$("theme").onclick=()=>{document.body.classList.toggle("dark");localStorage.theme=document.body.classList.contains("dark")?"dark":"light"};
+onAuthStateChanged(auth,u=>{me=u;$("user").textContent=u?u.displayName||u.email:""});
+$("loginBtn").onclick=()=>show("auth");$("homeBtn").onclick=()=>{show("home");load()};
+$("writeBtn").onclick=()=>me?show("write"):show("auth");
+$("doLogin").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value,$("pass").value);show("home")}catch(e){alert(e.message)}};
+$("doRegister").onclick=async()=>{try{let r=await createUserWithEmailAndPassword(auth,$("email").value,$("pass").value);await updateProfile(r.user,{displayName:$("name").value});show("home")}catch(e){alert(e.message)}};
+$("doLogout").onclick=()=>signOut(auth);
+$("publish").onclick=async()=>{if(!me)return show("auth");let ref=await addDoc(collection(db,"stories"),{title:$("title").value,synopsis:$("synopsis").value,cover:$("cover").value,authorId:me.uid,authorName:me.displayName||me.email,reads:0,likes:0,createdAt:serverTimestamp()});
+await addDoc(collection(db,"stories",ref.id,"chapters"),{title:$("chapterTitle").value||"Bab 1",content:$("content").value,order:1,createdAt:serverTimestamp()});alert("Cerita terbit");show("home");load()};
+function card(s){let d=document.createElement("div");d.className="card";d.innerHTML=`<img alt="" src="${s.cover||""}"><div><h3></h3><p></p><p class="meta"></p></div>`;
+d.querySelector("h3").textContent=s.title;d.querySelector("p").textContent=s.synopsis;
+let m=d.querySelector(".meta");m.textContent=`${s.authorName} • ${s.createdAt?.toDate?s.createdAt.toDate().toLocaleString("id-ID"):""} • ${s.reads||0} dibaca • ${s.likes||0} suka`;
+m.onclick=e=>{e.stopPropagation();showAuthor(s)};d.onclick=()=>openStory(s);return d}
+async function load(){let q=query(collection(db,"stories"),orderBy("createdAt","desc"));let snap=await getDocs(q);stories=snap.docs.map(d=>({id:d.id,...d.data()}));render()}
+function render(){let t=$("search").value.toLowerCase();$("list").innerHTML="";stories.filter(s=>s.title.toLowerCase().includes(t)).forEach(s=>$("list").append(card(s)))}
+$("search").oninput=render;
+function showAuthor(s){$("authorName").textContent=s.authorName;$("authorList").innerHTML="";stories.filter(x=>x.authorId===s.authorId).forEach(x=>$("authorList").append(card(x)));show("author")}
+async function openStory(s){cur=s;show("story");await updateDoc(doc(db,"stories",s.id),{reads:increment(1)}).catch(()=>{});
+let snap=await getDocs(query(collection(db,"stories",s.id,"chapters"),orderBy("order")));chapters=snap.docs.map(d=>({id:d.id,...d.data()}));
+ch=0;if(me){let p=await getDoc(doc(db,"users",me.uid,"progress",s.id));if(p.exists())ch=Math.min(p.data().chapter||0,chapters.length-1)}
+else ch=+localStorage["progress-"+s.id]||0;
+$("jump").innerHTML=chapters.map((c,i)=>`<option value="${i}">${c.title}</option>`).join("");draw();loadComments()}
+function draw(){let c=chapters[ch];if(!c)return;$("storyHead").innerHTML=`<h2></h2><p class="meta"></p>`;$("storyHead").querySelector("h2").textContent=cur.title+" — "+c.title;
+$("storyHead").querySelector(".meta").textContent=cur.authorName;$("reader").textContent=c.content;$("reader").style.fontSize=$("font").value+"px";$("jump").value=ch;
+localStorage["progress-"+cur.id]=ch;if(me)setDoc(doc(db,"users",me.uid,"progress",cur.id),{chapter:ch}).catch(()=>{})}
+$("font").oninput=draw;$("prev").onclick=()=>{if(ch>0){ch--;draw()}};$("next").onclick=()=>{if(ch<chapters.length-1){ch++;draw()}};$("jump").onchange=e=>{ch=+e.target.value;draw()};
+$("like").onclick=async()=>{await updateDoc(doc(db,"stories",cur.id),{likes:increment(1)});alert("Disukai")};
+$("del").onclick=async()=>{if(!me||me.uid!==cur.authorId)return alert("Hanya pemilik yang bisa menghapus");if(confirm("Hapus cerita ini?")){await deleteDoc(doc(db,"stories",cur.id));show("home");load()}};
+$("addChapter").onclick=async()=>{if(!me||me.uid!==cur.authorId)return alert("Hanya pemilik");let t=prompt("Judul bab");let c=prompt("Isi bab");if(t&&c){await addDoc(collection(db,"stories",cur.id,"chapters"),{title:t,content:c,order:chapters.length+1,createdAt:serverTimestamp()});openStory(cur)}};
+async function loadComments(){let snap=await getDocs(query(collection(db,"stories",cur.id,"comments"),orderBy("createdAt")));$("comments").innerHTML="";
+snap.forEach(d=>{let c=d.data(),p=document.createElement("p");p.textContent=c.authorName+": "+c.text;$("comments").append(p)})}
+$("sendComment").onclick=async()=>{if(!me)return show("auth");await addDoc(collection(db,"stories",cur.id,"comments"),{text:$("commentText").value,authorName:me.displayName||me.email,authorId:me.uid,createdAt:serverTimestamp()});$("commentText").value="";loadComments()};
+load().catch(e=>$("list").textContent="Belum bisa memuat cerita: "+e.message);
+</script></body></html>

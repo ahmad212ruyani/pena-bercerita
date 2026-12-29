@@ -583,7 +583,7 @@
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,updateProfile,GoogleAuthProvider,signInWithRedirect,getRedirectResult}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import{getFirestore,collection,addDoc,getDocs,doc,getDoc,updateDoc,deleteDoc,query,orderBy,increment,serverTimestamp,setDoc}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-const app=initializeApp({apiKey:"AIzaSyAGw0s7vlDhNSsVrQ0sFZpWnD6Hppw5Akc",authDomain:"pena-bercerita.firebaseapp.com",projectId:"pena-bercerita",storageBucket:"pena-bercerita.firebasestorage.app",messagingSenderId:"819874296035",appId:"1:819874296035:web:39346c8610c83a5de4d5d6"});
+const app=initializeApp({apiKey:"AIzaSyAGw0s7vlDhNSsVrQ0sFZpWnD6Hppw5Akc",authDomain:"pena-bercerita.vercel.app",projectId:"pena-bercerita",storageBucket:"pena-bercerita.firebasestorage.app",messagingSenderId:"819874296035",appId:"1:819874296035:web:39346c8610c83a5de4d5d6"});
 const auth=getAuth(app),db=getFirestore(app);let me=null,stories=[],cur=null,chapters=[],ch=0;
 const $=id=>document.getElementById(id);const show=id=>{["home","auth","write","story","author"].forEach(x=>$(x).classList.toggle("hidden",x!==id))};
 if(localStorage.theme==="dark")document.body.classList.add("dark");
@@ -620,5 +620,5 @@ $("addChapter").onclick=async()=>{if(!me||me.uid!==cur.authorId)return alert("Ha
 async function loadComments(){let snap=await getDocs(query(collection(db,"stories",cur.id,"comments"),orderBy("createdAt")));$("comments").innerHTML="";
 snap.forEach(d=>{let c=d.data(),p=document.createElement("p");p.textContent=c.authorName+": "+c.text;$("comments").append(p)})}
 $("sendComment").onclick=async()=>{if(!me)return show("auth");await addDoc(collection(db,"stories",cur.id,"comments"),{text:$("commentText").value,authorName:me.displayName||me.email,authorId:me.uid,createdAt:serverTimestamp()});$("commentText").value="";loadComments()};
-getRedirectResult(auth).catch(()=>{});load().catch(e=>$("list").textContent="Belum bisa memuat cerita: "+e.message);
+getRedirectResult(auth).then(r=>{if(r&&r.user){me=r.user;show("home")}}).catch(e=>alert("Login gagal: "+e.message));load().catch(e=>$("list").textContent="Belum bisa memuat cerita: "+e.message);
 </script></body></html>

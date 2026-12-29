@@ -387,7 +387,7 @@
       #loginBtn::before { display: none }
     }
   </style>
-</head>
+<script src="https://accounts.google.com/gsi/client"></script></head>
 <body>
   <a class="skip" href="#main">Langsung ke isi utama</a>
   <header>
@@ -581,7 +581,7 @@
   </main>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,updateProfile,GoogleAuthProvider,signInWithPopup}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,updateProfile,GoogleAuthProvider,signInWithCredential}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import{getFirestore,collection,addDoc,getDocs,doc,getDoc,updateDoc,deleteDoc,query,orderBy,increment,serverTimestamp,setDoc}from"https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const app=initializeApp({apiKey:"AIzaSyAGw0s7vlDhNSsVrQ0sFZpWnD6Hppw5Akc",authDomain:"pena-bercerita.firebaseapp.com",projectId:"pena-bercerita",storageBucket:"pena-bercerita.firebasestorage.app",messagingSenderId:"819874296035",appId:"1:819874296035:web:39346c8610c83a5de4d5d6"});
 const auth=getAuth(app),db=getFirestore(app);let me=null,stories=[],cur=null,chapters=[],ch=0;
@@ -594,7 +594,7 @@ $("writeBtn").onclick=()=>me?show("write"):show("auth");
 $("doLogin").onclick=async()=>{try{await signInWithEmailAndPassword(auth,$("email").value,$("pass").value);show("home")}catch(e){alert(e.message)}};
 $("doRegister").onclick=async()=>{try{let r=await createUserWithEmailAndPassword(auth,$("email").value,$("pass").value);await updateProfile(r.user,{displayName:$("name").value});show("home")}catch(e){alert(e.message)}};
 $("doLogout").onclick=()=>signOut(auth);
-$("doGoogle").onclick=async()=>{try{const r=await signInWithPopup(auth,new GoogleAuthProvider());me=r.user;show("home")}catch(e){alert(e.message)}};
+$("doGoogle").onclick=()=>{google.accounts.id.initialize({client_id:"819874296035-foualqta0al7385brb8tr8j1rg9irred.apps.googleusercontent.com",callback:async r=>{try{const c=GoogleAuthProvider.credential(r.credential);const u=await signInWithCredential(auth,c);me=u.user;show("home")}catch(e){alert(e.message)}}});google.accounts.id.prompt()};
 $("publish").onclick=async()=>{if(!me)return show("auth");let ref=await addDoc(collection(db,"stories"),{title:$("title").value,synopsis:$("synopsis").value,cover:$("cover").value,authorId:me.uid,authorName:me.displayName||me.email,reads:0,likes:0,createdAt:serverTimestamp()});
 await addDoc(collection(db,"stories",ref.id,"chapters"),{title:$("chapterTitle").value||"Bab 1",content:$("content").value,order:1,createdAt:serverTimestamp()});alert("Cerita terbit");show("home");load()};
 function card(s){let d=document.createElement("div");d.className="card";d.innerHTML=`<img alt="" src="${s.cover||""}"><div><h3></h3><p></p><p class="meta"></p></div>`;
